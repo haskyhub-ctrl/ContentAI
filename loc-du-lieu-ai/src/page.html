@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi" translate="no">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src __SCRIPT_HASH__; style-src __STYLE_HASH__; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>Lọc dữ liệu trước khi dùng AI</title>
+<style>__STYLE__</style>
+</head>
+<body spellcheck="false">
+<header>
+  <h1>Lọc dữ liệu trước khi dùng AI</h1>
+  <nav role="tablist">
+    <button role="tab" data-tab="loc" aria-selected="true">Lọc văn bản</button>
+    <button role="tab" data-tab="khoiphuc" aria-selected="false">Khôi phục</button>
+    <button role="tab" data-tab="danhmuc" aria-selected="false">Danh mục</button>
+    <button role="tab" data-tab="nhatky" aria-selected="false">Nhật ký</button>
+  </nav>
+  <button id="catState" class="state"></button>
+</header>
+<p id="msg" role="status" hidden></p>
+<main>
+<section id="loc">
+  <div id="enter">
+    <div class="bar">
+      <label class="btn">Mở tệp<input type="file" id="file" accept=".docx,.xlsx,.txt,.csv"></label>
+      <span class="hint">.docx, .xlsx, .txt, .csv, hoặc dán chữ vào ô dưới</span>
+      <button id="sample" class="plain">Dùng văn bản mẫu</button>
+    </div>
+    <textarea id="input" aria-label="Văn bản cần lọc" placeholder="Dán văn bản vào đây" autocomplete="off"></textarea>
+    <div class="bar"><button id="check" class="main">Kiểm tra</button></div>
+  </div>
+  <div id="review" hidden>
+    <div id="verdict"><h2></h2><div id="why"></div></div>
+    <div class="panes">
+      <div class="pane">
+        <div class="bar"><h3>Văn bản gốc</h3><span class="grow"></span>
+          <button id="maskSel">Che đoạn đang bôi đen</button><button id="edit">Sửa văn bản</button></div>
+        <div id="marked" class="doc" tabindex="0"></div>
+        <p class="hint" id="clickHint">Bấm vào chỗ đã che để bỏ che nếu máy nhận nhầm. Chỗ viền đậm thuộc danh mục hoặc do bạn tự che.</p>
+      </div>
+      <div class="pane" id="outPane">
+        <div class="bar"><h3>Bản để đưa lên AI</h3></div>
+        <div id="out" class="doc"></div>
+        <div id="ack"></div>
+        <div class="bar"><button id="copy" class="main">Sao chép</button><button id="save">Lưu tệp .txt</button></div>
+      </div>
+    </div>
+    <div class="bar"><button id="clear">Xoá văn bản, làm văn bản khác</button></div>
+  </div>
+</section>
+<section id="khoiphuc" hidden>
+  <p>Dán câu trả lời của AI. Phần mềm thay các mã như [NGUOI_1] về nội dung thật.</p>
+  <textarea id="answer" aria-label="Câu trả lời của AI" autocomplete="off"></textarea>
+  <div class="bar"><button id="restore" class="main">Khôi phục</button><button id="copyBack" hidden>Sao chép</button></div>
+  <div id="restored" class="doc" hidden></div>
+  <h2>Bảng đối chiếu</h2>
+  <p>Bảng này chứa thông tin thật và mất khi đóng cửa sổ. Lưu lại (có mật khẩu) nếu cần khôi phục sau. Không gửi tệp này cho AI.</p>
+  <div class="bar"><button id="mapSave">Lưu bảng đối chiếu</button><label class="btn">Mở bảng đã lưu<input type="file" id="mapFile" accept=".ldl"></label><button id="mapClear">Xoá bảng</button></div>
+  <div class="scroll"><table id="mapTable"></table></div>
+</section>
+<section id="danhmuc" hidden>
+  <p>Danh mục chỉ nằm trong bộ nhớ của cửa sổ này. Lưu thành tệp có mật khẩu để lần sau mở lại.</p>
+  <div class="bar">
+    <label class="btn">Mở danh mục đã lưu<input type="file" id="catFile" accept=".ldl"></label>
+    <label class="btn">Nhập từ Excel / CSV<input type="file" id="catImport" accept=".xlsx,.csv"></label>
+    <button id="catSave">Lưu danh mục có mật khẩu</button>
+    <button id="template">Tải tệp mẫu</button>
+    <button id="demoCat" class="plain">Dùng danh mục mẫu</button>
+  </div>
+  <div id="catErrors"></div>
+  <h2>Thêm một mục</h2>
+  <div class="bar form">
+    <label>Hành động<select id="nAct"><option>Cấm</option><option>Che</option><option>Bỏ qua</option></select></label>
+    <label class="grow">Nội dung<input id="nText" autocomplete="off"></label>
+    <label>Nhãn thay thế<input id="nLabel" autocomplete="off" placeholder="NOI_DUNG"></label>
+    <label>Ghi chú<input id="nNote" autocomplete="off"></label>
+    <button id="nAdd">Thêm</button>
+  </div>
+  <ul class="hint">
+    <li><b>Cấm</b>: có nội dung này thì không cho xuất cả văn bản. <b>Che</b>: thay bằng mã. <b>Bỏ qua</b>: cụm từ máy hay nhận nhầm là dữ liệu cá nhân.</li>
+    <li>Viết <b>A + B</b> để chỉ áp dụng khi hai cụm từ nằm gần nhau.</li>
+    <li><b>#</b> thay cho một chữ số, <b>*</b> thay cho phần chữ bất kỳ trong một từ. Ví dụ: HS-####/ABC*</li>
+  </ul>
+  <div class="scroll"><table id="catTable"></table></div>
+</section>
+<section id="nhatky" hidden>
+  <p>Nhật ký chỉ ghi thời gian, kết quả và số lượng, không ghi nội dung hay tên tệp. Mất khi đóng cửa sổ.</p>
+  <div class="bar"><button id="logSave">Lưu nhật ký .csv</button></div>
+  <div class="scroll"><table id="logTable"></table></div>
+</section>
+</main>
+<dialog id="pw"><form method="dialog"><h2 id="pwTitle"></h2>
+  <label>Mật khẩu<input type="password" id="pw1" autocomplete="off"></label>
+  <label id="pw2Row">Nhập lại mật khẩu<input type="password" id="pw2" autocomplete="off"></label>
+  <p id="pwErr" class="err"></p>
+  <div class="bar"><button type="button" id="pwOk" class="main">Tiếp tục</button><button type="button" id="pwNo">Huỷ</button></div>
+</form></dialog>
+<script>__SCRIPT__</script>
+</body></html>
